@@ -1,0 +1,1256 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Rose of Words — Three.js</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=JetBrains+Mono:wght@400;500&family=Noto+Serif:wght@400;500&family=Onest:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    :root {
+      --bg: #030105;
+      --ink: #ffffff;
+      --soft: #c9b9c1;
+      --rose: #ea3677;
+      --pale: #ffb0c6;
+      --green: #4fbf8b;
+      --glass-bg: rgba(3, 1, 5, 0.64);
+      --glass-border: rgba(255, 255, 255, 0.14);
+      --glass-shadow: 0 20px 56px rgba(0, 0, 0, 0.65);
+      --serif: "Cormorant Garamond", "Noto Serif", Georgia, serif;
+      --sans: "Onest", system-ui, -apple-system, sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html {
+      scroll-behavior: smooth;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--sans);
+      font-style: normal;
+      overflow-x: hidden;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--ink);
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    #scene-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      display: block;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .glass {
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(18px) saturate(130%);
+      -webkit-backdrop-filter: blur(18px) saturate(130%);
+      box-shadow: var(--glass-shadow);
+    }
+
+    .site-header {
+      position: fixed;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 40;
+      width: min(1040px, calc(100% - 24px));
+      border-radius: 999px;
+      padding: 9px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand {
+      font-family: var(--serif);
+      font-weight: 600;
+      font-size: 1.2rem;
+      color: var(--ink);
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .desktop-nav { display: flex; gap: 22px; }
+    .desktop-nav a {
+      color: var(--soft);
+      text-decoration: none;
+      font-size: 0.88rem;
+      font-weight: 500;
+    }
+    .desktop-nav a:hover { color: var(--ink); }
+
+    .menu-btn {
+      display: none;
+      appearance: none;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid var(--glass-border);
+      color: var(--ink);
+      font-family: var(--sans);
+      font-size: 0.86rem;
+      padding: 6px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .mobile-sheet {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(3, 1, 5, 0.95);
+      backdrop-filter: blur(24px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 26px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 200ms ease;
+    }
+    .mobile-sheet.open { opacity: 1; pointer-events: auto; }
+    .mobile-sheet a {
+      font-family: var(--serif);
+      font-size: 2rem;
+      color: var(--ink);
+      text-decoration: none;
+    }
+    .mobile-sheet .close-sheet {
+      position: absolute;
+      top: 18px;
+      right: 18px;
+      appearance: none;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid var(--glass-border);
+      color: var(--ink);
+      padding: 8px 16px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    main { position: relative; z-index: 10; }
+
+    .hero {
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 76px 20px 24px;
+    }
+
+    .hud-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      width: min(1040px, 100%);
+      margin: 0 auto;
+    }
+
+    .hud-counters {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 12px 16px;
+      border-radius: 18px;
+      font-family: var(--mono);
+    }
+
+    .hud-stat { display: flex; flex-direction: column; line-height: 1.05; }
+    .hud-label { font-size: 0.72rem; color: var(--soft); }
+    .hud-num { font-size: 1.45rem; font-weight: 500; color: var(--ink); }
+    .hud-sub { font-size: 0.74rem; color: var(--soft); margin-left: 6px; }
+
+    .hud-meta {
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      color: var(--soft);
+    }
+
+    .hero-bottom {
+      width: min(760px, 100%);
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      text-align: center;
+    }
+
+    .hero-line {
+      font-family: var(--serif);
+      font-weight: 500;
+      font-size: clamp(1.35rem, 2.8vw, 2.15rem);
+      line-height: 1.22;
+      margin: 0;
+      text-shadow: 0 4px 28px rgba(3, 1, 5, 0.98);
+      transition: opacity 260ms ease;
+    }
+
+    .scrubber {
+      width: min(560px, 100%);
+      padding: 10px 16px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      color: var(--soft);
+    }
+
+    .phase-dots { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .phase-btn {
+      appearance: none;
+      background: none;
+      border: none;
+      color: var(--soft);
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      cursor: pointer;
+      padding: 2px 4px;
+    }
+    .phase-btn.active { color: var(--ink); }
+    .phase-btn.active::before { content: "● "; color: var(--rose); }
+
+    .timeline-range {
+      flex: 1;
+      accent-color: var(--rose);
+      cursor: pointer;
+    }
+
+    .hero-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+
+    .btn {
+      appearance: none;
+      border-radius: 999px;
+      padding: 10px 20px;
+      font-family: var(--sans);
+      font-size: 0.9rem;
+      font-weight: 500;
+      cursor: pointer;
+      border: 1px solid var(--glass-border);
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .btn-primary { background: var(--rose); border-color: rgba(255,176,198,0.45); color: var(--ink); }
+    .btn-secondary { background: var(--glass-bg); color: var(--ink); }
+
+    .section { padding: 72px 20px; display: flex; justify-content: center; }
+    .panel { width: min(860px, 100%); border-radius: 26px; padding: clamp(24px, 4vw, 42px); text-align: center; }
+    h2 { font-family: var(--serif); font-weight: 600; font-size: clamp(2rem, 4vw, 2.8rem); margin: 0 0 8px; }
+    .lead { margin: 0 auto 24px; max-width: 560px; color: var(--soft); line-height: 1.55; }
+
+    .composer-grid { display: grid; gap: 18px; max-width: 640px; margin: 0 auto; text-align: left; }
+    .field-label { display: flex; justify-content: space-between; font-size: 0.88rem; margin-bottom: 6px; }
+    .field-hint { font-family: var(--mono); font-size: 0.74rem; color: var(--soft); }
+
+    textarea, input[type="text"], input[type="search"] {
+      width: 100%;
+      background: rgba(3, 1, 5, 0.76);
+      border: 1px solid var(--glass-border);
+      border-radius: 14px;
+      color: var(--ink);
+      font-family: var(--sans);
+      font-size: 0.95rem;
+      padding: 12px 14px;
+      outline: none;
+    }
+    textarea { min-height: 130px; resize: vertical; }
+
+    .switch-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 12px 14px; border-radius: 14px;
+      background: rgba(255,255,255,0.04); border: 1px solid var(--glass-border); cursor: pointer;
+    }
+    .switch-input {
+      appearance: none; width: 44px; height: 24px; border-radius: 999px;
+      background: rgba(255,255,255,0.16); position: relative; cursor: pointer;
+    }
+    .switch-input::after {
+      content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px;
+      border-radius: 50%; background: var(--ink); transition: transform 180ms ease;
+    }
+    .switch-input:checked { background: var(--green); }
+    .switch-input:checked::after { transform: translateX(20px); }
+
+    .swatches { display: flex; flex-wrap: wrap; gap: 9px; }
+    .swatch {
+      appearance: none; display: inline-flex; align-items: center; gap: 8px;
+      padding: 7px 12px; border-radius: 999px; border: 1px solid var(--glass-border);
+      background: rgba(255,255,255,0.04); color: var(--soft); font-size: 0.84rem; cursor: pointer;
+    }
+    .swatch[aria-pressed="true"] { border-color: var(--ink); color: var(--ink); background: rgba(255,255,255,0.12); }
+    .swatch-dot { width: 13px; height: 13px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.35); }
+
+    .composer-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 6px; }
+    .status-note { text-align: center; font-family: var(--mono); font-size: 0.78rem; color: var(--pale); min-height: 1.2em; }
+
+    .lang-search-wrap { max-width: 460px; margin: 0 auto 20px; }
+    .lang-list {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(225px, 1fr));
+      gap: 10px; max-height: 440px; overflow-y: auto; text-align: left;
+    }
+    .lang-card {
+      padding: 12px 14px; border-radius: 14px;
+      background: rgba(255,255,255,0.04); border: 1px solid var(--glass-border);
+      display: flex; flex-direction: column; justify-content: space-between; gap: 8px;
+    }
+    .lang-name { font-family: var(--mono); font-size: 0.76rem; color: var(--soft); }
+    .lang-phrase { font-family: var(--serif); font-size: 1.18rem; }
+    .lang-btn {
+      align-self: flex-start; appearance: none;
+      background: rgba(234,54,119,0.18); border: 1px solid rgba(255,176,198,0.28);
+      color: var(--pale); font-size: 0.78rem; padding: 5px 10px; border-radius: 999px; cursor: pointer;
+    }
+    .empty-state { grid-column: 1 / -1; text-align: center; color: var(--soft); padding: 24px; }
+
+    .faq-list { max-width: 660px; margin: 0 auto; display: grid; gap: 10px; text-align: left; }
+    details.faq-item { border-radius: 16px; background: rgba(255,255,255,0.04); border: 1px solid var(--glass-border); padding: 14px 18px; }
+    details.faq-item summary { cursor: pointer; font-weight: 500; list-style: none; }
+    details.faq-item p { margin: 10px 0 0; color: var(--soft); line-height: 1.6; }
+
+    footer { padding: 36px 20px 56px; text-align: center; color: var(--soft); font-size: 0.86rem; }
+
+    @media (max-width: 720px) {
+      .desktop-nav { display: none; }
+      .menu-btn { display: inline-flex; }
+      .hero { padding: 70px 14px 20px; }
+      .hud-meta { display: none; }
+      .hud-num { font-size: 1.2rem; }
+      .hero-line { font-size: 1.38rem; }
+      .hero-actions .btn, .composer-actions .btn { width: 100%; }
+      .lang-list { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="scene-canvas" aria-hidden="true"></canvas>
+
+  <header class="site-header glass">
+    <a class="brand" href="#top">Rose of Words</a>
+    <nav class="desktop-nav" aria-label="Primary">
+      <a href="#compose">Your words</a>
+      <a href="#languages">144 languages</a>
+      <a href="#faq">Before you send it</a>
+    </nav>
+    <button class="menu-btn" id="open-menu" type="button" aria-expanded="false" aria-controls="mobile-sheet">Menu</button>
+  </header>
+
+  <div class="mobile-sheet" id="mobile-sheet" role="dialog" aria-modal="true" aria-label="Site navigation">
+    <button class="close-sheet" id="close-menu" type="button">Close</button>
+    <a href="#top" data-sheet-link>The film</a>
+    <a href="#compose" data-sheet-link>Your words</a>
+    <a href="#languages" data-sheet-link>144 languages</a>
+    <a href="#faq" data-sheet-link>Before you send it</a>
+  </div>
+
+  <main id="top">
+    <section class="hero" aria-label="Rose of Words film">
+      <div class="hud-top">
+        <div class="hud-counters glass" aria-live="polite">
+          <div class="hud-stat">
+            <span class="hud-label">sentences</span>
+            <div><span class="hud-num" id="count-sentences">0</span><span class="hud-sub">/ 22,144</span></div>
+          </div>
+          <div class="hud-stat">
+            <span class="hud-label">languages</span>
+            <div><span class="hud-num" id="count-languages">144</span><span class="hud-sub">/ 144</span></div>
+          </div>
+        </div>
+        <div class="hud-meta glass" id="clock-readout">00:00 / 00:25</div>
+      </div>
+
+      <div class="hero-bottom">
+        <h1 class="hero-line" id="flower-line">Every country has its own words for it. They all grow the same rose.</h1>
+
+        <div class="scrubber glass">
+          <div class="phase-dots">
+            <button class="phase-btn active" type="button" data-t="4.0">bud</button>
+            <button class="phase-btn" type="button" data-t="8.5">stem</button>
+            <button class="phase-btn" type="button" data-t="14.5">bloom</button>
+            <button class="phase-btn" type="button" data-t="23.5">line</button>
+          </div>
+          <input class="timeline-range" id="timeline-range" type="range" min="0" max="25" step="0.05" value="0" aria-label="Timeline seconds" />
+        </div>
+
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#compose">Write it with your words</a>
+          <button class="btn btn-secondary" id="btn-replay" type="button">Replay</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="compose" aria-labelledby="compose-title">
+      <div class="panel glass">
+        <h2 id="compose-title">Your words, your rose</h2>
+        <p class="lead">Add names or phrases, pick a color, and grow a rose made from what you want to say.</p>
+        <div class="composer-grid">
+          <div>
+            <label class="field-label" for="phrases-input">
+              <span>Names or phrases, one per line</span>
+              <span class="field-hint" id="line-counter">0 / 12 lines · 32 chars each</span>
+            </label>
+            <textarea id="phrases-input" placeholder="Elena&#10;Always yours&#10;Meet me at the pier" spellcheck="false"></textarea>
+          </div>
+
+          <label class="switch-row" for="include-all-langs">
+            <span>Add “I love you” in 144 languages</span>
+            <input class="switch-input" type="checkbox" id="include-all-langs" checked />
+          </label>
+
+          <div>
+            <div class="field-label">
+              <span>Color</span>
+              <span class="field-hint" id="color-label">Rose</span>
+            </div>
+            <div class="swatches" id="swatch-group" role="group" aria-label="Rose color">
+              <button class="swatch" type="button" data-color="#ea3677" data-name="Rose" aria-pressed="true"><span class="swatch-dot" style="background:#ea3677"></span>Rose</button>
+              <button class="swatch" type="button" data-color="#ffb0c6" data-name="Pale" aria-pressed="false"><span class="swatch-dot" style="background:#ffb0c6"></span>Pale</button>
+              <button class="swatch" type="button" data-color="#c9184a" data-name="Crimson" aria-pressed="false"><span class="swatch-dot" style="background:#c9184a"></span>Crimson</button>
+              <button class="swatch" type="button" data-color="#f26a5b" data-name="Coral" aria-pressed="false"><span class="swatch-dot" style="background:#f26a5b"></span>Coral</button>
+              <button class="swatch" type="button" data-color="#a855f7" data-name="Plum" aria-pressed="false"><span class="swatch-dot" style="background:#a855f7"></span>Plum</button>
+              <button class="swatch" type="button" data-color="#f5ebe0" data-name="Ivory" aria-pressed="false"><span class="swatch-dot" style="background:#f5ebe0"></span>Ivory</button>
+            </div>
+          </div>
+
+          <div>
+            <label class="field-label" for="line-input"><span>Line under the flower</span></label>
+            <input id="line-input" type="text" maxlength="120" value="Every country has its own words for it. They all grow the same rose." />
+          </div>
+
+          <div class="composer-actions">
+            <button class="btn btn-primary" id="btn-grow" type="button">Grow the rose</button>
+            <button class="btn btn-secondary" id="btn-save" type="button">Save picture</button>
+            <button class="btn btn-secondary" id="btn-copy-link" type="button">Copy gift link</button>
+          </div>
+          <p class="status-note" id="composer-status" aria-live="polite"></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="languages" aria-labelledby="languages-title">
+      <div class="panel glass">
+        <h2 id="languages-title">How they say it in 144 languages</h2>
+        <p class="lead">Search any language or phrase, then grow a rose built around it.</p>
+        <div class="lang-search-wrap">
+          <input type="search" id="lang-search" placeholder="Search a language or phrase…" aria-label="Search 144 languages" />
+        </div>
+        <div class="lang-list" id="lang-list" role="list"></div>
+      </div>
+    </section>
+
+    <section class="section" id="faq" aria-labelledby="faq-title">
+      <div class="panel glass">
+        <h2 id="faq-title">Before you send it</h2>
+        <div class="faq-list">
+          <details class="faq-item" open>
+            <summary>What does the other person see?</summary>
+            <p>Phrases gather from the dark into a stippled rose bud and stem, open petal by petal, dive in close enough to read the words, and settle with your line underneath. Use ?t=12.4 or ?p=0.5 to freeze any frame.</p>
+          </details>
+          <details class="faq-item">
+            <summary>Who can read the words?</summary>
+            <p>Only someone with your link. Everything stays in the URL query string with no backend storage.</p>
+          </details>
+          <details class="faq-item">
+            <summary>Can I print it?</summary>
+            <p>Yes. Save picture exports a 2160 × 2700 PNG ready for framing or cards.</p>
+          </details>
+          <details class="faq-item">
+            <summary>Which alphabets are supported?</summary>
+            <p>Latin and Cyrillic render in Cormorant Garamond; all other scripts fall back to Noto Serif.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>Concept site by Niles Library.</footer>
+
+  <script type="module">
+    import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
+
+    const LANGUAGES = [
+      ["English", "I love you"], ["Spanish", "Te amo"], ["French", "Je t'aime"], ["German", "Ich liebe dich"],
+      ["Italian", "Ti amo"], ["Portuguese", "Eu te amo"], ["Dutch", "Ik hou van jou"], ["Swedish", "Jag älskar dig"],
+      ["Norwegian", "Jeg elsker deg"], ["Danish", "Jeg elsker dig"], ["Finnish", "Minä rakastan sinua"], ["Icelandic", "Ég elska þig"],
+      ["Polish", "Kocham cię"], ["Czech", "Miluji tě"], ["Slovak", "Ľúbim ťa"], ["Hungarian", "Szeretlek"],
+      ["Romanian", "Te iubesc"], ["Bulgarian", "Обичам те"], ["Russian", "Я люблю тебя"], ["Ukrainian", "Я тебе кохаю"],
+      ["Belarusian", "Я цябе кахаю"], ["Serbian", "Волим те"], ["Croatian", "Volim te"], ["Bosnian", "Volim te"],
+      ["Slovenian", "Ljubim te"], ["Macedonian", "Те сакам"], ["Albanian", "Të dua"], ["Greek", "Σ' αγαπώ"],
+      ["Turkish", "Seni seviyorum"], ["Azerbaijani", "Mən səni sevirəm"], ["Georgian", "მიყვარხარ"], ["Armenian", "Ես քեզ սիրում եմ"],
+      ["Estonian", "Ma armastan sind"], ["Latvian", "Es tevi mīlu"], ["Lithuanian", "Aš tave myliu"], ["Irish", "Tá grá agam duit"],
+      ["Welsh", "Rwy'n dy garu di"], ["Scottish Gaelic", "Tha gaol agam ort"], ["Basque", "Maite zaitut"], ["Catalan", "T'estimo"],
+      ["Galician", "Quérote"], ["Maltese", "Inħobbok"], ["Luxembourgish", "Ech hunn dech gär"], ["Esperanto", "Mi amas vin"],
+      ["Latin", "Te amo"], ["Arabic", "أحبك"], ["Hebrew", "אני אוהב אותך"], ["Persian", "دوستت دارم"],
+      ["Kurdish", "Ez ji te hez dikim"], ["Pashto", "زه تا سره مینه لرم"], ["Urdu", "میں تم سے پیار کرتا ہوں"], ["Hindi", "मैं तुमसे प्यार करता हूँ"],
+      ["Bengali", "আমি তোমাকে ভালোবাসি"], ["Punjabi", "ਮੈਂ ਤੈਨੂੰ ਪਿਆਰ ਕਰਦਾ ਹਾਂ"], ["Gujarati", "હું તને પ્રેમ કરું છું"], ["Marathi", "मी तुझ्यावर प्रेम करतो"],
+      ["Tamil", "நான் உன்னை காதலிக்கிறேன்"], ["Telugu", "నేను నిన్ను ప్రేమిస్తున్నాను"], ["Kannada", "ನಾನು ನಿನ್ನನ್ನು ಪ್ರೀತಿಸುತ್ತೇನೆ"], ["Malayalam", "ഞാൻ നിന്നെ സ്നേഹിക്കുന്നു"],
+      ["Sinhala", "මම ඔයාට ආදරෙයි"], ["Nepali", "म तिमीलाई माया गर्छु"], ["Assamese", "মই তোমাক ভাল পাওঁ"], ["Odia", "ମୁଁ ତୁମକୁ ଭଲ ପାଏ"],
+      ["Maldivian", "މަ އަހަންނާ ލޯބިވޭ"], ["Kazakh", "Мен сені жақсы көремін"], ["Uzbek", "Men seni sevaman"], ["Kyrgyz", "Мен сени сүйөм"],
+      ["Tajik", "Ман туро дӯст медорам"], ["Turkmen", "Men seni söýýärin"], ["Mongolian", "Би чамд хайртай"], ["Chinese (Mandarin)", "我爱你"],
+      ["Cantonese", "我愛你"], ["Japanese", "愛してる"], ["Korean", "사랑해"], ["Vietnamese", "Anh yêu em"],
+      ["Thai", "ฉันรักคุณ"], ["Lao", "ຂ້ອຍຮັກເຈົ້າ"], ["Khmer", "ខ្ញុំស្រលាញ់អ្នក"], ["Burmese", "မင်းကိုချစ်တယ်"],
+      ["Indonesian", "Aku cinta kamu"], ["Malay", "Saya cinta padamu"], ["Tagalog", "Mahal kita"], ["Cebuano", "Gihigugma ko ikaw"],
+      ["Ilocano", "Ay-ayaten ka"], ["Javanese", "Aku tresna marang kowe"], ["Sundanese", "Abdi bogoh ka anjeun"], ["Hmong", "Kuv hlub koj"],
+      ["Tibetan", "ང་ཁྱེད་རང་ལ་དགའ་པོ་ཡོད།"], ["Dzongkha", "ང་ཁྱོད་ལུ་དགའ་"], ["Swahili", "Nakupenda"], ["Amharic", "እወድሃለሁ"],
+      ["Tigrinya", "የፍቅረካ እየ"], ["Oromo", "Sin jaaladha"], ["Somali", "Waan ku jeclahay"], ["Hausa", "Ina son ka"],
+      ["Yoruba", "Mo nifẹ rẹ"], ["Igbo", "A hụrụ m gị n'anya"], ["Zulu", "Ngiyakuthanda"], ["Xhosa", "Ndiyakuthanda"],
+      ["Shona", "Ndinokuda"], ["Afrikaans", "Ek het jou lief"], ["Sesotho", "Ke a o rata"], ["Setswana", "Ke a go rata"],
+      ["Chichewa", "Ndimakukonda"], ["Kinyarwanda", "Ndagukunda"], ["Kirundi", "Ndagukunda"], ["Luganda", "Nkwagala"],
+      ["Wolof", "Nopp naa la"], ["Fula", "Mi yiɗi ma"], ["Bambara", "N b'i fɛ"], ["Lingala", "Nalingi yo"],
+      ["Malagasy", "Tiako ianao"], ["Twi", "Me dɔ wo"], ["Akan", "Me dɔ wo"], ["Ewe", "Melɔ̃ wò"],
+      ["Mooré", "Mam nong-f lame"], ["Berber", "Ḥemmleɣ-kem"], ["Haitian Creole", "Mwen renmen ou"], ["Papiamento", "Mi ta stima bo"],
+      ["Quechua", "Kuyayki"], ["Guarani", "Rohayhu"], ["Aymara", "Munsmawa"], ["Nahuatl", "Nimitztlazohtla"],
+      ["Maya (Yucatec)", "In yakumech"], ["Mapudungun", "Poyen eymi"], ["Maori", "Kei te aroha au ki a koe"], ["Samoan", "Ou te alofa ia te oe"],
+      ["Tongan", "Oku ou ofa ia te koe"], ["Fijian", "Au domoni iko"], ["Tahitian", "Ua here au ia oe"], ["Hawaiian", "Aloha wau iā ʻoe"],
+      ["Chamorro", "Hu guaiya hao"], ["Tok Pisin", "Mi laikim yu"], ["Bislama", "Mi lavem yu"], ["Greenlandic", "Asavakkit"],
+      ["Inuktitut", "Nagligivagit"], ["Navajo", "Ayóó'ánííníshní"], ["Cherokee", "ᎬᎨᏳᎢ"], ["Corsican", "Ti tengu caru"],
+      ["Sardinian", "T'amo"], ["Occitan", "T'aimi"], ["Breton", "Da garan"]
+    ];
+
+    const TIMELINE_DURATION = 25;
+    const TOTAL_SENTENCES = 22144;
+    const DEFAULT_LINE = "Every country has its own words for it. They all grow the same rose.";
+
+    const state = {
+      customLines: [],
+      includeAllLangs: true,
+      colorHex: "#ea3677",
+      line: DEFAULT_LINE,
+      frozenT: null,
+      timelineT: 0,
+      lastFrameTime: 0,
+      isHidden: false,
+      reducedMotion: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+      isMobile: window.innerWidth <= 720,
+      dprScale: 1
+    };
+
+    const canvas = document.getElementById("scene-canvas");
+    const countSentencesEl = document.getElementById("count-sentences");
+    const countLanguagesEl = document.getElementById("count-languages");
+    const clockReadoutEl = document.getElementById("clock-readout");
+    const timelineRangeEl = document.getElementById("timeline-range");
+    const flowerLineEl = document.getElementById("flower-line");
+    const phrasesInput = document.getElementById("phrases-input");
+    const lineCounterEl = document.getElementById("line-counter");
+    const includeAllSwitch = document.getElementById("include-all-langs");
+    const lineInput = document.getElementById("line-input");
+    const colorLabelEl = document.getElementById("color-label");
+    const swatchGroup = document.getElementById("swatch-group");
+    const composerStatus = document.getElementById("composer-status");
+    const langSearch = document.getElementById("lang-search");
+    const langListEl = document.getElementById("lang-list");
+    const openMenuBtn = document.getElementById("open-menu");
+    const closeMenuBtn = document.getElementById("close-menu");
+    const mobileSheet = document.getElementById("mobile-sheet");
+    const phaseButtons = [...document.querySelectorAll(".phase-btn")];
+
+    function cleanCustomLines(raw) {
+      return raw.split(/\r?\n/).map((s) => s.trim().slice(0, 32)).filter(Boolean).slice(0, 12);
+    }
+
+    function updateLineCounter() {
+      const lines = cleanCustomLines(phrasesInput.value);
+      lineCounterEl.textContent = `${lines.length} / 12 lines · 32 chars each`;
+    }
+
+    function updateActiveSwatch(hex) {
+      let label = "Rose";
+      swatchGroup.querySelectorAll(".swatch").forEach((btn) => {
+        const active = btn.dataset.color.toLowerCase() === hex.toLowerCase();
+        btn.setAttribute("aria-pressed", active ? "true" : "false");
+        if (active) label = btn.dataset.name;
+      });
+      colorLabelEl.textContent = label;
+    }
+
+    function parseUrlParams() {
+      const params = new URLSearchParams(window.location.search);
+      if (params.has("t")) {
+        const v = parseFloat(params.get("t"));
+        if (!Number.isNaN(v)) state.frozenT = Math.max(0, Math.min(TIMELINE_DURATION, v));
+      } else if (params.has("p")) {
+        const v = parseFloat(params.get("p"));
+        if (!Number.isNaN(v)) state.frozenT = Math.max(0, Math.min(1, v)) * TIMELINE_DURATION;
+      }
+      if (params.has("w")) {
+        try {
+          const decoded = decodeURIComponent(escape(atob(params.get("w"))));
+          phrasesInput.value = decoded;
+          state.customLines = cleanCustomLines(decoded);
+        } catch {}
+      }
+      if (params.has("c") && /^#[0-9a-fA-F]{6}$/.test(params.get("c"))) {
+        state.colorHex = params.get("c");
+        updateActiveSwatch(state.colorHex);
+      }
+      if (params.has("l")) {
+        state.line = params.get("l").slice(0, 120) || DEFAULT_LINE;
+        lineInput.value = state.line;
+      }
+      if (params.has("a")) {
+        state.includeAllLangs = params.get("a") !== "0";
+        includeAllSwitch.checked = state.includeAllLangs;
+      }
+      flowerLineEl.textContent = state.line;
+      updateLineCounter();
+    }
+
+    function getActivePhrases() {
+      const list = [...state.customLines];
+      if (state.includeAllLangs || list.length === 0) {
+        for (const [, phrase] of LANGUAGES) list.push(phrase);
+      }
+      return list;
+    }
+
+    // One-channel text atlas (1 row at a time into RedFormat DataTexture)
+    function buildTextAtlas(phrases) {
+      const atlasW = 1024;
+      const rows = 32;
+      const rowH = 32;
+      const data = new Uint8Array(atlasW * rows * rowH);
+      const rowCanvas = document.createElement("canvas");
+      rowCanvas.width = atlasW;
+      rowCanvas.height = rowH;
+      const ctx = rowCanvas.getContext("2d", { willReadFrequently: true });
+
+      let idx = 0;
+      for (let r = 0; r < rows; r++) {
+        ctx.fillStyle = "#000";
+        ctx.fillRect(0, 0, atlasW, rowH);
+        ctx.fillStyle = "#fff";
+        ctx.textBaseline = "middle";
+        ctx.font = '600 18px "Cormorant Garamond", "Noto Serif", serif';
+        let x = 8;
+        while (x < atlasW - 24) {
+          const phrase = phrases[idx % phrases.length];
+          idx++;
+          ctx.fillText(phrase, x, rowH * 0.52);
+          x += ctx.measureText(phrase).width + 24;
+        }
+        const px = ctx.getImageData(0, 0, atlasW, rowH).data;
+        const off = r * atlasW * rowH;
+        for (let i = 0; i < atlasW * rowH; i++) data[off + i] = px[i * 4];
+      }
+
+      const tex = new THREE.DataTexture(data, atlasW, rows * rowH, THREE.RedFormat);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.magFilter = THREE.LinearFilter;
+      tex.minFilter = THREE.LinearFilter;
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    // Floating phrase sprite texture
+    function makePhraseSprite(text, colorHex) {
+      const c = document.createElement("canvas");
+      c.width = 512;
+      c.height = 96;
+      const ctx = c.getContext("2d");
+      ctx.clearRect(0, 0, c.width, c.height);
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.font = '500 42px "Cormorant Garamond", "Noto Serif", serif';
+      ctx.shadowColor = colorHex;
+      ctx.shadowBlur = 10;
+      ctx.fillStyle = "#ffe8f0";
+      ctx.fillText(text, c.width / 2, c.height / 2);
+      const tex = new THREE.CanvasTexture(c);
+      tex.needsUpdate = true;
+      const mat = new THREE.SpriteMaterial({
+        map: tex,
+        transparent: true,
+        opacity: 0.72,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending
+      });
+      const sprite = new THREE.Sprite(mat);
+      sprite.scale.set(2.1, 0.39, 1);
+      return sprite;
+    }
+
+    // Three.js setup
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+    renderer.setClearColor(0x030105, 1);
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 100);
+
+    // Offscreen glow pass
+    const rtMain = new THREE.WebGLRenderTarget(1, 1, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
+    const rtBlur = new THREE.WebGLRenderTarget(1, 1, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
+    const rtGlow = new THREE.WebGLRenderTarget(1, 1, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
+
+    const quadScene = new THREE.Scene();
+    const quadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    const blurMat = new THREE.ShaderMaterial({
+      uniforms: { uTex: { value: null }, uDir: { value: new THREE.Vector2(1, 0) }, uRes: { value: new THREE.Vector2(512, 512) } },
+      vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
+      fragmentShader: `
+        uniform sampler2D uTex; uniform vec2 uDir; uniform vec2 uRes; varying vec2 vUv;
+        void main() {
+          vec2 off = uDir / uRes * 2.4;
+          vec3 col = texture2D(uTex, vUv).rgb * 0.227;
+          col += texture2D(uTex, vUv + off * 1.38).rgb * 0.316;
+          col += texture2D(uTex, vUv - off * 1.38).rgb * 0.316;
+          col += texture2D(uTex, vUv + off * 3.23).rgb * 0.070;
+          col += texture2D(uTex, vUv - off * 3.23).rgb * 0.070;
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `,
+      depthTest: false, depthWrite: false
+    });
+    const compMat = new THREE.ShaderMaterial({
+      uniforms: { uMain: { value: rtMain.texture }, uGlow: { value: rtGlow.texture } },
+      vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
+      fragmentShader: `
+        uniform sampler2D uMain; uniform sampler2D uGlow; varying vec2 vUv;
+        void main() {
+          vec3 col = texture2D(uMain, vUv).rgb + texture2D(uGlow, vUv).rgb * 0.28;
+          float d = length(vUv - 0.5);
+          col *= smoothstep(1.08, 0.28, d);
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `,
+      depthTest: false, depthWrite: false
+    });
+    const quadMesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), blurMat);
+    quadScene.add(quadMesh);
+
+    function resizeRenderer(forceDpr) {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      state.isMobile = w <= 720;
+      const cap = state.isMobile ? 1.75 : 2.0;
+      const dpr = Math.min(cap, (forceDpr ?? window.devicePixelRatio ?? 1) * state.dprScale);
+      renderer.setPixelRatio(dpr);
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.fov = state.isMobile ? 50 : 40;
+      camera.updateProjectionMatrix();
+      const rw = Math.max(1, Math.floor(w * dpr));
+      const rh = Math.max(1, Math.floor(h * dpr));
+      rtMain.setSize(rw, rh);
+      rtBlur.setSize(Math.max(1, rw >> 2), Math.max(1, rh >> 2));
+      rtGlow.setSize(Math.max(1, rw >> 2), Math.max(1, rh >> 2));
+    }
+
+    // Properly curved, cupped rose petal mesh (pivoted at base y=0, facing +Z)
+    function createRosePetalGeo(width = 1.0, height = 1.2, cupDepth = 0.28, lipCurl = 0.26) {
+      const geo = new THREE.PlaneGeometry(width, height, 24, 24);
+      geo.translate(0, height * 0.5, 0);
+      const pos = geo.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i);
+        const y = pos.getY(i);
+        const u = x / (width * 0.5); // -1 .. 1
+        const v = y / height;        // 0 .. 1
+
+        // Cup inward near the base, gently curl lip outward at the top
+        const cup = (1.0 - u * u) * cupDepth * Math.sin(v * Math.PI);
+        const curlOut = Math.pow(v, 2.2) * lipCurl;
+        const z = -cup + curlOut;
+        pos.setXYZ(i, x, y, z);
+      }
+      geo.computeVertexNormals();
+      return geo;
+    }
+
+    const baseRose = new THREE.Color(state.colorHex);
+    const paleRose = new THREE.Color("#ffb0c6");
+    const coreDark = new THREE.Color("#140109");
+    const leafGreen = new THREE.Color("#4fbf8b");
+    let atlasTex = buildTextAtlas(getActivePhrases());
+
+    // Rounded rose-petal alpha cutout + individual layer typography shader
+    function createLayerMaterial(layerT, isLeaf = false) {
+      return new THREE.ShaderMaterial({
+        uniforms: {
+          uAtlas: { value: atlasTex },
+          uColor: { value: baseRose.clone() },
+          uCore: { value: coreDark.clone() },
+          uPale: { value: paleRose.clone() },
+          uLayer: { value: layerT },
+          uOpen: { value: 0.0 },
+          uAlpha: { value: 1.0 },
+          uIsLeaf: { value: isLeaf ? 1.0 : 0.0 }
+        },
+        vertexShader: `
+          varying vec2 vUv;
+          varying vec3 vNormal;
+          varying vec3 vViewPos;
+          void main() {
+            vUv = uv;
+            vNormal = normalize(normalMatrix * normal);
+            vec4 mv = modelViewMatrix * vec4(position, 1.0);
+            vViewPos = -mv.xyz;
+            gl_Position = projectionMatrix * mv;
+          }
+        `,
+        fragmentShader: `
+          uniform sampler2D uAtlas;
+          uniform vec3 uColor;
+          uniform vec3 uCore;
+          uniform vec3 uPale;
+          uniform float uLayer;
+          uniform float uOpen;
+          uniform float uAlpha;
+          uniform float uIsLeaf;
+          varying vec2 vUv;
+          varying vec3 vNormal;
+          varying vec3 vViewPos;
+
+          void main() {
+            vec2 p = vec2((vUv.x - 0.5) * 2.0, vUv.y);
+
+            if (uIsLeaf > 0.5) {
+              // Pointed elliptical leaf silhouette
+              float w = sin(pow(clamp(p.y, 0.0, 1.0), 0.8) * 3.14159);
+              float dist = abs(p.x) - w * 0.82;
+              if (dist > 0.0) discard;
+
+              vec2 tUv = vec2(vUv.x * 1.15 + uLayer * 0.5, vUv.y * 0.35 + uLayer * 0.4);
+              float word = texture2D(uAtlas, tUv).r;
+              vec3 n = normalize(vNormal);
+              float light = max(dot(n, normalize(vec3(0.3, 0.9, 0.6))), 0.0) * 0.55 + 0.45;
+              vec3 base = mix(vec3(0.04, 0.16, 0.10), uColor * light, 0.5 + 0.5 * p.y);
+              vec3 col = mix(base, vec3(0.84, 1.0, 0.92), smoothstep(0.25, 0.8, word) * 0.8);
+              gl_FragColor = vec4(col, uAlpha);
+              return;
+            }
+
+            // Rounded broad rose petal silhouette (eliminates all sharp square corners)
+            float widthShape = pow(sin(clamp(p.y, 0.0, 1.0) * 3.14159), 0.58);
+            // Slightly heart-rounded top edge
+            float topRound = smoothstep(0.99, 0.88, p.y + abs(p.x) * 0.18 * p.y);
+            float edgeDist = widthShape * 0.96 - abs(p.x);
+            if (edgeDist < 0.0 || p.y < 0.01) discard;
+            float alphaEdge = smoothstep(0.0, 0.12, edgeDist) * topRound;
+
+            // Individual phrases wrapped cleanly across each petal
+            vec2 tUv = vec2(vUv.x * 1.35 + uLayer * 0.71, vUv.y * 0.28 + uLayer * 0.43);
+            float word = texture2D(uAtlas, tUv).r;
+
+            vec3 n = normalize(vNormal);
+            vec3 v = normalize(vViewPos);
+            float rim = pow(1.0 - max(abs(dot(n, v)), 0.0), 2.3);
+            float light = max(dot(n, normalize(vec3(0.35, 0.85, 0.65))), 0.0) * 0.58 + 0.42;
+
+            // Dark bud core at center & base -> rich rose mid -> luminous pale edge
+            float coreFactor = smoothstep(0.05, 0.82, uLayer * 0.68 + p.y * 0.45);
+            vec3 baseTone = mix(uCore, uColor * light, coreFactor);
+            float lipGlow = smoothstep(0.18, 0.0, edgeDist) + rim * 0.35;
+            vec3 petalCol = mix(baseTone, uPale, clamp(lipGlow * 0.45, 0.0, 0.65));
+
+            // Crisp readable white-pink words
+            vec3 inkCol = mix(uColor * 0.6, vec3(1.0, 0.96, 0.98), 0.9);
+            petalCol = mix(petalCol, inkCol, smoothstep(0.24, 0.78, word) * 0.85);
+
+            gl_FragColor = vec4(petalCol, uAlpha * alphaEdge);
+          }
+        `,
+        transparent: true,
+        side: THREE.DoubleSide,
+        depthWrite: true
+      });
+    }
+
+    const roseGroup = new THREE.Group();
+    roseGroup.position.y = 0.25;
+    scene.add(roseGroup);
+
+    // Stem
+    const stemCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0, -4.0, 0),
+      new THREE.Vector3(0.06, -2.3, 0.04),
+      new THREE.Vector3(-0.04, -1.0, -0.02),
+      new THREE.Vector3(0, 0.05, 0)
+    ]);
+    const stemMat = createLayerMaterial(0.1, true);
+    stemMat.uniforms.uColor.value.copy(leafGreen);
+    const stemMesh = new THREE.Mesh(new THREE.TubeGeometry(stemCurve, 28, 0.065, 12, false), stemMat);
+    roseGroup.add(stemMesh);
+
+    // Two stem leaves
+    const leafGeo = createRosePetalGeo(0.92, 1.5, 0.14, 0.18);
+    const leaves = [];
+    for (let i = 0; i < 2; i++) {
+      const mat = createLayerMaterial(0.25 + i * 0.3, true);
+      mat.uniforms.uColor.value.copy(leafGreen);
+      const mesh = new THREE.Mesh(leafGeo, mat);
+      mesh.position.set(0, -2.35 + i * 0.75, 0);
+      mesh.rotation.order = "YXZ";
+      mesh.rotation.y = i === 0 ? 1.2 : -1.4;
+      mesh.rotation.x = 1.08;
+      roseGroup.add(mesh);
+      leaves.push({ mesh, mat });
+    }
+
+    // Concentric rose rings (inner tight dark bud -> outer wide open petals)
+    const rings = [
+      { count: 5, radius: 0.06, y: 0.36, scale: 0.56, closedTilt: 0.08, openTilt: 0.24, lt: 0.08 },
+      { count: 6, radius: 0.16, y: 0.26, scale: 0.72, closedTilt: 0.14, openTilt: 0.44, lt: 0.28 },
+      { count: 7, radius: 0.27, y: 0.14, scale: 0.88, closedTilt: 0.20, openTilt: 0.68, lt: 0.52 },
+      { count: 8, radius: 0.38, y: 0.02, scale: 1.04, closedTilt: 0.26, openTilt: 0.94, lt: 0.76 },
+      { count: 9, radius: 0.48, y: -0.08, scale: 1.18, closedTilt: 0.32, openTilt: 1.20, lt: 0.96 }
+    ];
+
+    const petalGeo = createRosePetalGeo(1.06, 1.28, 0.32, 0.28);
+    const petals = [];
+    let pCounter = 0;
+
+    rings.forEach((ring, rIdx) => {
+      for (let i = 0; i < ring.count; i++) {
+        const angle = (i / ring.count) * Math.PI * 2 + rIdx * 0.65;
+        const lt = Math.min(1, ring.lt + (i / ring.count) * 0.08);
+        const mat = createLayerMaterial(lt, false);
+        const mesh = new THREE.Mesh(petalGeo, mat);
+        mesh.rotation.order = "YXZ";
+        const scatter = new THREE.Vector3(
+          Math.cos(angle) * (3.0 + (pCounter % 4) * 0.65),
+          (Math.sin(pCounter * 1.7) * 2.1) + 0.6,
+          Math.sin(angle) * (3.0 + ((pCounter + 1) % 4) * 0.65)
+        );
+        roseGroup.add(mesh);
+        petals.push({
+          mesh, mat, angle, lt,
+          ringIdx: rIdx,
+          radius: ring.radius,
+          yOff: ring.y,
+          scale: ring.scale,
+          closedTilt: ring.closedTilt,
+          openTilt: ring.openTilt,
+          scatter
+        });
+        pCounter++;
+      }
+    });
+
+    // Ambient floating phrases during gather
+    const spriteGroup = new THREE.Group();
+    const phraseSprites = [];
+    const samplePhrases = ["I love you", "Ich liebe dich", "Te iubesc", "Я люблю тебя", "Kocham cię", "Σ' αγαπώ", "愛してる", "사랑해", "أحبك", "আমি তোমাকে ভালোবাসি", "Ti amo", "Eu te amo"];
+    for (let i = 0; i < samplePhrases.length; i++) {
+      const sp = makePhraseSprite(samplePhrases[i], state.colorHex);
+      const ang = (i / samplePhrases.length) * Math.PI * 2;
+      sp.userData = { ang, rad: 1.9 + (i % 3) * 0.6, y: -0.4 + (i % 5) * 0.5 };
+      spriteGroup.add(sp);
+      phraseSprites.push(sp);
+    }
+    roseGroup.add(spriteGroup);
+
+    function smoothstep(a, b, x) {
+      const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
+      return t * t * (3 - 2 * t);
+    }
+
+    function formatClock(sec) {
+      return `00:${String(Math.floor(sec)).padStart(2, "0")} / 00:25`;
+    }
+
+    function updateSceneAt(T) {
+      const norm = T / TIMELINE_DURATION;
+      clockReadoutEl.textContent = formatClock(T);
+      timelineRangeEl.value = String(T.toFixed(2));
+
+      const countP = smoothstep(0.0, 0.56, norm);
+      countSentencesEl.textContent = Math.round(countP * TOTAL_SENTENCES).toLocaleString("en-US");
+      countLanguagesEl.textContent = "144";
+
+      const gather = smoothstep(0.0, 0.24, norm);
+      const stemGrow = smoothstep(0.10, 0.34, norm);
+      stemMesh.scale.set(1, Math.max(0.01, stemGrow), 1);
+      stemMesh.visible = stemGrow > 0.02;
+
+      leaves.forEach((lf, idx) => {
+        const lp = smoothstep(0.22 + idx * 0.08, 0.45 + idx * 0.08, norm);
+        lf.mesh.scale.setScalar(Math.max(0.01, lp * 0.92));
+        lf.mesh.visible = lp > 0.02;
+      });
+
+      // Layer-by-layer outward bloom (+rotation.x opens outward along radial direction)
+      for (let i = 0; i < petals.length; i++) {
+        const p = petals[i];
+        const inGather = smoothstep(0.02 + p.lt * 0.12, 0.24 + p.lt * 0.12, norm);
+        const openStart = 0.28 + p.ringIdx * 0.11;
+        const openEnd = openStart + 0.22;
+        const openP = smoothstep(openStart, openEnd, norm);
+
+        const tilt = p.closedTilt + (p.openTilt - p.closedTilt) * openP;
+        const r = p.radius * (0.65 + 0.35 * openP);
+
+        p.mesh.position.set(
+          Math.sin(p.angle) * r + p.scatter.x * (1 - inGather),
+          p.yOff + p.scatter.y * (1 - inGather),
+          Math.cos(p.angle) * r + p.scatter.z * (1 - inGather)
+        );
+        p.mesh.rotation.y = p.angle;
+        p.mesh.rotation.x = tilt; // opens outward cleanly without intersecting
+        p.mesh.scale.setScalar(p.scale * (0.28 + 0.72 * inGather));
+        p.mat.uniforms.uOpen.value = openP;
+        p.mat.uniforms.uAlpha.value = 0.2 + 0.8 * inGather;
+      }
+
+      // Elevated 3/4 view so all concentric rose layers are clearly visible
+      const macro = Math.sin(smoothstep(0.42, 0.62, norm) * Math.PI);
+      const baseZ = state.isMobile ? 7.4 : 5.8;
+      camera.position.set(
+        Math.sin(norm * Math.PI * 1.2) * 0.6,
+        2.15 - macro * 0.65,
+        baseZ - macro * 1.95
+      );
+      camera.lookAt(0, 0.22, 0);
+
+      roseGroup.rotation.y = norm * Math.PI * 1.2 - 0.3;
+
+      phraseSprites.forEach((sp) => {
+        const { ang, rad, y } = sp.userData;
+        const a = ang + norm * 1.4;
+        const spread = 1.0 + (1 - gather) * 2.2;
+        sp.position.set(Math.cos(a) * rad * spread, y + (1 - gather) * 1.1, Math.sin(a) * rad * spread);
+        sp.lookAt(camera.position);
+        const earlyFade = 1.0 - smoothstep(0.28, 0.65, norm);
+        sp.material.opacity = earlyFade * 0.68;
+      });
+
+      const activeIdx = T < 5.5 ? 0 : T < 10.5 ? 1 : T < 21 ? 2 : 3;
+      phaseButtons.forEach((b, idx) => b.classList.toggle("active", idx === activeIdx));
+    }
+
+    function renderFrame() {
+      renderer.setRenderTarget(rtMain);
+      renderer.clear();
+      renderer.render(scene, camera);
+
+      quadMesh.material = blurMat;
+      blurMat.uniforms.uTex.value = rtMain.texture;
+      blurMat.uniforms.uDir.value.set(1, 0);
+      blurMat.uniforms.uRes.value.set(rtBlur.width, rtBlur.height);
+      renderer.setRenderTarget(rtBlur);
+      renderer.render(quadScene, quadCam);
+
+      blurMat.uniforms.uTex.value = rtBlur.texture;
+      blurMat.uniforms.uDir.value.set(0, 1);
+      blurMat.uniforms.uRes.value.set(rtGlow.width, rtGlow.height);
+      renderer.setRenderTarget(rtGlow);
+      renderer.render(quadScene, quadCam);
+
+      quadMesh.material = compMat;
+      compMat.uniforms.uMain.value = rtMain.texture;
+      compMat.uniforms.uGlow.value = rtGlow.texture;
+      renderer.setRenderTarget(null);
+      renderer.render(quadScene, quadCam);
+    }
+
+    let slowFrames = 0;
+    function tick(now) {
+      if (state.isHidden) return;
+      requestAnimationFrame(tick);
+      if (!state.lastFrameTime) state.lastFrameTime = now;
+      const dt = (now - state.lastFrameTime) / 1000;
+      state.lastFrameTime = now;
+
+      if (dt > 0.045 && state.dprScale > 0.65 && ++slowFrames > 14) {
+        state.dprScale = 0.68;
+        resizeRenderer();
+        slowFrames = 0;
+      }
+
+      if (state.frozenT !== null) state.timelineT = state.frozenT;
+      else if (state.reducedMotion) state.timelineT = 22.5;
+      else state.timelineT = (state.timelineT + Math.min(dt, 0.05)) % TIMELINE_DURATION;
+
+      updateSceneAt(state.timelineT);
+      renderFrame();
+    }
+
+    function applyColor(hex) {
+      state.colorHex = hex;
+      baseRose.set(hex);
+      for (const p of petals) p.mat.uniforms.uColor.value.copy(baseRose);
+      updateActiveSwatch(hex);
+    }
+
+    function rebuildAtlasAndReplay() {
+      const old = atlasTex;
+      atlasTex = buildTextAtlas(getActivePhrases());
+      stemMat.uniforms.uAtlas.value = atlasTex;
+      for (const lf of leaves) lf.mat.uniforms.uAtlas.value = atlasTex;
+      for (const p of petals) p.mat.uniforms.uAtlas.value = atlasTex;
+      old.dispose();
+      state.frozenT = null;
+      state.timelineT = 0;
+      state.lastFrameTime = 0;
+      updateSceneAt(0);
+      renderFrame();
+    }
+
+    function savePicture() {
+      const outW = 2160, outH = 2700;
+      const out = document.createElement("canvas");
+      out.width = outW; out.height = outH;
+      const ctx = out.getContext("2d");
+      ctx.fillStyle = "#030105";
+      ctx.fillRect(0, 0, outW, outH);
+
+      const srcW = canvas.width, srcH = canvas.height;
+      const dstAspect = outW / outH, srcAspect = srcW / srcH;
+      let sx = 0, sy = 0, sw = srcW, sh = srcH;
+      if (srcAspect > dstAspect) { sw = srcH * dstAspect; sx = (srcW - sw) * 0.5; }
+      else { sh = srcW / dstAspect; sy = (srcH - sh) * 0.5; }
+      ctx.drawImage(canvas, sx, sy, sw, sh, 0, 0, outW, outH);
+
+      ctx.fillStyle = "#ffffff";
+      ctx.textAlign = "center";
+      ctx.font = '500 66px "Cormorant Garamond", "Noto Serif", serif';
+      ctx.fillText(state.line, outW / 2, outH - 220, outW - 220);
+      ctx.fillStyle = "#c9b9c1";
+      ctx.font = '400 30px "JetBrains Mono", monospace';
+      ctx.fillText("ROSE OF WORDS · 22,144 LOVE NOTES · 144 LANGUAGES", outW / 2, outH - 130);
+
+      const a = document.createElement("a");
+      a.download = "rose-of-words-2160x2700.png";
+      a.href = out.toDataURL("image/png");
+      a.click();
+      composerStatus.textContent = "Saved 2160 × 2700 PNG.";
+    }
+
+    function copyGiftLink() {
+      const params = new URLSearchParams();
+      if (phrasesInput.value.trim()) params.set("w", btoa(unescape(encodeURIComponent(phrasesInput.value.trim()))));
+      params.set("c", state.colorHex);
+      params.set("a", state.includeAllLangs ? "1" : "0");
+      if (state.line && state.line !== DEFAULT_LINE) params.set("l", state.line);
+      const url = `${window.location.origin}${window.location.pathname}?${params.toString()}`;
+      navigator.clipboard?.writeText(url).then(
+        () => (composerStatus.textContent = "Gift link copied to clipboard."),
+        () => (composerStatus.textContent = "Link updated in address bar.")
+      );
+      window.history.replaceState(null, "", `?${params.toString()}`);
+    }
+
+    function renderLanguages(q = "") {
+      const needle = q.trim().toLowerCase();
+      const rows = needle ? LANGUAGES.filter(([n, p]) => n.toLowerCase().includes(needle) || p.toLowerCase().includes(needle)) : LANGUAGES;
+      langListEl.innerHTML = "";
+      if (!rows.length) {
+        langListEl.innerHTML = '<div class="empty-state">No such language here yet.</div>';
+        return;
+      }
+      const frag = document.createDocumentFragment();
+      for (const [name, phrase] of rows) {
+        const card = document.createElement("div");
+        card.className = "lang-card";
+        card.innerHTML = `<div class="lang-name">${name}</div><div class="lang-phrase">${phrase}</div>`;
+        const btn = document.createElement("button");
+        btn.className = "lang-btn";
+        btn.type = "button";
+        btn.textContent = "Grow a rose from this";
+        btn.addEventListener("click", () => {
+          phrasesInput.value = phrase;
+          state.customLines = [phrase];
+          state.line = `${name} — ${phrase}`;
+          lineInput.value = state.line;
+          flowerLineEl.textContent = state.line;
+          updateLineCounter();
+          rebuildAtlasAndReplay();
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        });
+        card.appendChild(btn);
+        frag.appendChild(card);
+      }
+      langListEl.appendChild(frag);
+    }
+
+    phaseButtons.forEach((btn) => btn.addEventListener("click", () => {
+      state.frozenT = parseFloat(btn.dataset.t);
+      state.timelineT = state.frozenT;
+      updateSceneAt(state.timelineT);
+      renderFrame();
+    }));
+
+    timelineRangeEl.addEventListener("input", () => {
+      state.frozenT = parseFloat(timelineRangeEl.value);
+      state.timelineT = state.frozenT;
+      updateSceneAt(state.timelineT);
+      renderFrame();
+    });
+
+    document.getElementById("btn-replay").addEventListener("click", () => {
+      state.frozenT = null;
+      state.timelineT = 0;
+      state.lastFrameTime = 0;
+    });
+
+    phrasesInput.addEventListener("input", updateLineCounter);
+    includeAllSwitch.addEventListener("change", () => { state.includeAllLangs = includeAllSwitch.checked; });
+    swatchGroup.addEventListener("click", (e) => {
+      const b = e.target.closest(".swatch");
+      if (b) applyColor(b.dataset.color);
+    });
+    lineInput.addEventListener("input", () => {
+      state.line = lineInput.value.trim() || DEFAULT_LINE;
+      flowerLineEl.textContent = state.line;
+    });
+    document.getElementById("btn-grow").addEventListener("click", () => {
+      state.customLines = cleanCustomLines(phrasesInput.value);
+      state.line = lineInput.value.trim() || DEFAULT_LINE;
+      flowerLineEl.textContent = state.line;
+      rebuildAtlasAndReplay();
+      composerStatus.textContent = "Growing your rose…";
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+    document.getElementById("btn-save").addEventListener("click", savePicture);
+    document.getElementById("btn-copy-link").addEventListener("click", copyGiftLink);
+    langSearch.addEventListener("input", () => renderLanguages(langSearch.value));
+
+    function toggleSheet(open) {
+      mobileSheet.classList.toggle("open", open);
+      openMenuBtn.setAttribute("aria-expanded", open ? "true" : "false");
+    }
+    openMenuBtn.addEventListener("click", () => toggleSheet(true));
+    closeMenuBtn.addEventListener("click", () => toggleSheet(false));
+    mobileSheet.querySelectorAll("[data-sheet-link]").forEach((a) => a.addEventListener("click", () => toggleSheet(false)));
+
+    document.addEventListener("visibilitychange", () => {
+      state.isHidden = document.hidden;
+      if (!state.isHidden) { state.lastFrameTime = 0; requestAnimationFrame(tick); }
+    });
+    window.addEventListener("resize", () => resizeRenderer());
+
+    parseUrlParams();
+    resizeRenderer();
+    applyColor(state.colorHex);
+    renderLanguages();
+    updateSceneAt(state.frozenT !== null ? state.frozenT : 0);
+    renderFrame();
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>
